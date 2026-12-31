@@ -63,6 +63,18 @@ python infer.py --model-path outputs/models/unet/unet_best.keras --input sample_
 Output is saved in `outputs/`. Options: `--output`, `--no-display`, `--no-detect`,
 `--detect-on dehazed|hazy`, `--preprocess`. Press `q` to stop a video.
 
+**Web UI**
+
+```
+pip install -r ui/requirements.txt
+python ui/server.py
+```
+
+Opens http://127.0.0.1:8000. Open, drop or paste a photo or video, drag the slider to
+compare it with the result, zoom in, play each processing step, and compare U-Net, Pix2Pix and
+DCP. The bundled test images also show PSNR and SSIM. It runs locally and uses the same
+code as `infer.py` and `evaluate.py`. Download the weights first; without them only DCP works.
+
 **Train**
 
 ```
@@ -150,4 +162,5 @@ More in [BENCHMARK.md](BENCHMARK.md).
 | `evaluate.py` | test-split scoring |
 | `baselines/dcp.py` | Dark Channel Prior baseline |
 | `split.py` | builds `splits/split_v1.json` |
+| `ui/` | local web UI (FastAPI server and static page) |
 | `kaggle/` | Kaggle notebook and code zip script |
