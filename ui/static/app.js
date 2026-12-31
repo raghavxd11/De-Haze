@@ -52,6 +52,19 @@ function split(x) {
   $('viewer').style.setProperty('--x', `${x}%`);
   $('divider').setAttribute('aria-valuenow', Math.round(x));
 }
+let sweep = 0;
+function reveal() {       // the haze clears from right to left when a new result arrives
+  cancelAnimationFrame(sweep);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return split(50);
+  const start = performance.now();
+  split(100);
+  const frame = now => {
+    const t = Math.min(1, Math.max(0, now - start) / 1100);
+    split(50 + 50 * (1 - t) ** 3);
+    if (t < 1) sweep = requestAnimationFrame(frame);
+  };
+  sweep = requestAnimationFrame(frame);
+}
 const ratio = (w, h) => document.documentElement.style.setProperty('--r', w / h);
 function show(before, after) {
   $('before').replaceChildren(before);
@@ -75,13 +88,14 @@ function drawPeople() {
   const move = e => { const b = v.getBoundingClientRect(); split((e.clientX - b.left) / b.width * 100); };
   v.addEventListener('pointerdown', e => {
     if (v.classList.contains('single') || e.button) return;
+    cancelAnimationFrame(sweep);
     v.setPointerCapture(e.pointerId); move(e);
   });
   v.addEventListener('pointermove', e => { if (v.hasPointerCapture(e.pointerId)) move(e); });
   $('divider').addEventListener('keydown', e => {
     const now = +$('divider').getAttribute('aria-valuenow');
     const to = {ArrowLeft: now - 5, ArrowDown: now - 5, ArrowRight: now + 5, ArrowUp: now + 5, Home: 0, End: 100}[e.key];
-    if (to !== undefined) { e.preventDefault(); split(to); }
+    if (to !== undefined) { e.preventDefault(); cancelAnimationFrame(sweep); split(to); }
   });
 }
 
@@ -105,11 +119,41 @@ function steps() {
   if (!r) return;
   $('stepsTitle').textContent = `What ${METHODS[method][0]} does to the image`;
   const list = [{key: 'hazy', url: r.hazy}, ...r.stages, {key: 'dehazed', url: r.dehazed}];
-  $('stepList').replaceChildren(...list.map(s => {
+  $('screen').replaceChildren();
+  $('stepList').replaceChildren(...list.map((s, i) => {
     const [title, text] = STEPS[s.key === 'output' && method !== 'dcp' ? 'net' : s.key];
-    return el('li', {}, image(s.url, title), el('h3', {textContent: title}), el('p', {textContent: text}));
+    const b = el('button', {type: 'button', onclick: () => { stopSteps(); showStep(i); }},
+      image(s.url, ''), el('span', {}, el('b', {textContent: title}), el('span', {textContent: text})));
+    b.dataset.url = s.url;
+    return el('li', {}, b);
   }));
+  stopSteps();
+  showStep(0);
 }
+let stepTimer = 0;
+function showStep(i) {
+  const buttons = [...$('stepList').querySelectorAll('button')];
+  buttons.forEach((b, n) => n === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+  // Fade the new picture in over the old one
+  const old = [...$('screen').children].slice(0, -1);
+  old.forEach(o => o.remove());
+  $('screen').append(image(buttons[i].dataset.url, buttons[i].querySelector('b').textContent));
+}
+function stopSteps() {
+  clearInterval(stepTimer);
+  stepTimer = 0;
+  $('playSteps').textContent = 'Play the steps';
+}
+$('playSteps').onclick = () => {
+  if (stepTimer) return stopSteps();
+  let i = 0;
+  showStep(0);
+  $('playSteps').textContent = 'Stop';
+  stepTimer = setInterval(() => {
+    showStep(++i);
+    if (i === $('stepList').children.length - 1) stopSteps();
+  }, 1600);
+};
 function compare() {
   const any = results[method];
   if (!any) return;
@@ -136,8 +180,10 @@ async function render() {
   const pair = [image(r.hazy, 'Hazy photo'), image(r.dehazed, `Dehazed with ${METHODS[method][0]}`)];
   await Promise.all(pair.map(p => p.decode())).catch(() => {});     // never show a half-loaded image
   if (mine !== token) return;
+  const first = $('viewer').classList.contains('single');
   ratio(r.width, r.height);
   show(...pair);
+  if (first) reveal();
   $('afterTag').textContent = METHODS[method][0];
   $('download').hidden = false;
   $('download').href = r.download;

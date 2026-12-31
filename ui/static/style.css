@@ -1,3 +1,4 @@
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{color-scheme:light;--r:1.5;--ink:#1f171d;--deep:#231a21;--deep2:#352831;--mist:#cfc4ca;--tint:#f3eef0;--line:#d9d0d5;--mute:#6a5d65;--hot:#f0442a;--hot-ink:#c22d16}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -17,7 +18,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.03em}
 nav{display:flex;gap:4px}
 nav a{color:var(--mist);text-decoration:none;padding:10px;font-size:15px}
 nav a:hover{color:#fff}
-.work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:28px;align-items:center}
+.work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:28px;align-items:start}
 .stage{display:grid;justify-items:center;gap:12px}
 .viewer{--x:50%;position:relative;aspect-ratio:var(--r);width:min(100%,calc((100svh - 230px)*var(--r)));min-width:min(100%,260px);background:var(--deep2);overflow:hidden;border-radius:4px;touch-action:pan-y;user-select:none;cursor:ew-resize}
 .layer{position:absolute;inset:0}
@@ -53,7 +54,7 @@ legend{padding:0;margin-bottom:8px;font-size:14px;color:var(--mist)}
 #methods input,.switch input{accent-color:var(--hot-ink);width:18px;height:18px;margin:0;flex:none}
 #methods small{display:block;font-size:13px;opacity:.75;line-height:1.3}
 .switch{display:flex;gap:12px;align-items:center;min-height:44px;padding:0 12px;cursor:pointer}
-dl{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+dl{min-height:114px;align-content:start;display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
 dt{font-size:14px;color:var(--mist)}
 dd{font-size:24px;line-height:1.15;font-weight:600;font-variant-numeric:tabular-nums}
 .actions{display:flex;flex-wrap:wrap;gap:8px}
@@ -72,10 +73,21 @@ dd{font-size:24px;line-height:1.15;font-weight:600;font-variant-numeric:tabular-
 .band{padding:clamp(40px,6vw,84px) max(5vw,16px)}
 .band>*{max-width:1240px;margin-inline:auto}
 .tint{background:var(--tint)}
-.steps{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:28px 18px;margin-top:32px}
-.steps img,.grid img{width:100%;aspect-ratio:var(--r,1.5);border-radius:3px;background:var(--line)}
-.steps h3{font-size:17px;line-height:1.25;margin:12px 0 4px}
-.steps p{font-size:15px;color:var(--mute)}
+.process{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:40px;margin-top:32px;align-items:start}
+.screen{position:relative;aspect-ratio:var(--r);width:min(100%,calc(74svh*var(--r)));background:var(--line);border-radius:4px;overflow:hidden}
+.screen img{position:absolute;inset:0;width:100%;height:100%;animation:fade .5s ease both}
+@keyframes fade{from{opacity:0}}
+.steps{list-style:none}
+.steps li{border-top:1px solid var(--line)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps button{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:center;width:100%;min-height:68px;padding:10px 8px;border:0;background:none;color:inherit;text-align:left}
+.steps button:hover{background:var(--tint)}
+.steps button[aria-current=step]{background:var(--deep);color:#fff}
+.steps button img{width:72px;height:48px;object-fit:cover;border-radius:3px}
+.steps b{display:block;font-size:17px;line-height:1.25;font-weight:600}
+.steps span span{display:none;font-size:15px;line-height:1.4;color:var(--mist);margin-top:4px}
+.steps button[aria-current=step] span span{display:block}
+.grid img{width:100%;aspect-ratio:var(--r,1.5);border-radius:3px;background:var(--line)}
 .head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px 14px;margin-top:28px}
 .grid figcaption{padding-top:8px;font-weight:600}
@@ -102,12 +114,13 @@ footer a{color:#fff}
   .studio{min-height:0}
   .work{grid-template-columns:minmax(0,1fr)}
   .viewer{width:min(100%,calc(62svh*var(--r)))}
-  .charts{grid-template-columns:minmax(0,1fr)}
+  .charts,.process{grid-template-columns:minmax(0,1fr)}
+  .process{gap:20px}
   .notes{columns:1}
 }
 @media(max-width:480px){
   nav a{padding:10px 6px;font-size:14px}
-  .steps,.grid{grid-template-columns:1fr 1fr}
+  .grid{grid-template-columns:1fr 1fr}
   .row{grid-template-columns:86px minmax(0,1fr) 52px;font-size:15px}
   .axis{margin:0 64px 0 98px}
 }
