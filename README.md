@@ -71,7 +71,7 @@ python ui/server.py
 ```
 
 Opens http://127.0.0.1:8000. Open, drop or paste a photo or video, drag the slider to
-compare it with the result, see each processing step, and compare U-Net, Pix2Pix and
+compare it with the result, zoom in, play each processing step, and compare U-Net, Pix2Pix and
 DCP. The bundled test images also show PSNR and SSIM. It runs locally and uses the same
 code as `infer.py` and `evaluate.py`. Download the weights first; without them only DCP works.
 

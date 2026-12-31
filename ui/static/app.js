@@ -52,7 +52,7 @@ function split(x) {
   $('viewer').style.setProperty('--x', `${x}%`);
   $('divider').setAttribute('aria-valuenow', Math.round(x));
 }
-let sweep = 0;
+let sweep = 0, resetZoom;
 function reveal() {       // the haze clears from right to left when a new result arrives
   cancelAnimationFrame(sweep);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return split(50);
@@ -66,9 +66,10 @@ function reveal() {       // the haze clears from right to left when a new resul
   sweep = requestAnimationFrame(frame);
 }
 const ratio = (w, h) => document.documentElement.style.setProperty('--r', w / h);
+const pan = id => $(id).firstElementChild;
 function show(before, after) {
-  $('before').replaceChildren(before);
-  $('after').replaceChildren(...(after ? [after] : []));
+  pan('before').replaceChildren(before);
+  pan('after').replaceChildren(...(after ? [after] : []));
   $('viewer').classList.toggle('single', !after);
 }
 const image = (src, alt) => el('img', {src, alt});
@@ -80,14 +81,52 @@ function drawPeople() {
     for (const [x, y, w, h] of boxes) {
       const b = el('div', {className: 'box'});
       Object.assign(b.style, {left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`});
-      $(layer).append(b);
+      pan(layer).append(b);
     }
 }
 {
   const v = $('viewer');
-  const move = e => { const b = v.getBoundingClientRect(); split((e.clientX - b.left) / b.width * 100); };
+  let scale = 1, x = 0, y = 0, grab = null;
+  const apply = () => {
+    const b = v.getBoundingClientRect(), keep = (n, size) => Math.min(0, Math.max(size * (1 - scale), n));
+    x = keep(x, b.width); y = keep(y, b.height);
+    for (const p of v.querySelectorAll('.pan')) p.style.transform = scale === 1 ? '' : `translate(${x}px,${y}px) scale(${scale})`;
+    v.classList.toggle('zoomed', scale > 1);
+    $('zoom').textContent = `${Math.round(scale * 100)}%`;
+    $('zoomOut').disabled = scale === 1;
+    $('zoomIn').disabled = scale === 8;
+  };
+  // Zoom while keeping the point (px, py) of the viewer in place
+  const zoomTo = (next, px = v.clientWidth / 2, py = v.clientHeight / 2) => {
+    next = Math.min(8, Math.max(1, next));
+    x = px - (px - x) * next / scale; y = py - (py - y) * next / scale;
+    scale = next;
+    apply();
+  };
+  resetZoom = () => zoomTo(1);
+  $('zoomIn').onclick = () => zoomTo(scale * 2);
+  $('zoomOut').onclick = () => zoomTo(scale / 2);
+  v.addEventListener('wheel', e => {
+    if (!e.ctrlKey && !document.fullscreenElement) return;      // plain scrolling still moves the page
+    e.preventDefault();
+    const b = v.getBoundingClientRect();
+    zoomTo(scale * Math.exp(-e.deltaY / 300), e.clientX - b.left, e.clientY - b.top);
+  }, {passive: false});
+  new ResizeObserver(apply).observe(v);
+  $('full').hidden = !document.fullscreenEnabled;
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : v.parentElement.requestFullscreen();
+  document.addEventListener('fullscreenchange', () => {
+    $('full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+    resetZoom();
+  });
+  const move = e => {
+    if (grab) { x = grab.x + e.clientX - grab.cx; y = grab.y + e.clientY - grab.cy; return apply(); }
+    const b = v.getBoundingClientRect(); split((e.clientX - b.left) / b.width * 100); };
   v.addEventListener('pointerdown', e => {
-    if (v.classList.contains('single') || e.button) return;
+    if (e.button) return;
+    // When zoomed in, dragging the picture moves it and the handle still compares
+    grab = scale > 1 && !$('divider').contains(e.target) ? {x, y, cx: e.clientX, cy: e.clientY} : null;
+    if (!grab && v.classList.contains('single')) return;
     cancelAnimationFrame(sweep);
     v.setPointerCapture(e.pointerId); move(e);
   });
@@ -205,11 +244,13 @@ async function process() {
 }
 function open(next, url) {
   stopWatching();
+  resetZoom();
+  $('fileName').textContent = (next.file || next.video)?.name || '';
   source = next;
   results = {};
   split(50);
   $('viewer').classList.add('single');
-  $('playpause').hidden = $('stop').hidden = true;
+  $('timeline').hidden = $('stop').hidden = true;
   $('people').disabled = false;
   for (const b of $('samples').children) b.setAttribute('aria-pressed', String(b.dataset.id === (next.sample ?? (next.video === null ? 'video' : ''))));
   methodsUI();
@@ -242,7 +283,7 @@ function stopWatching() {
 async function video() {
   const mine = ++token;
   showError(); facts([]); steps();
-  $('download').hidden = $('playpause').hidden = true;
+  $('download').hidden = $('timeline').hidden = true;
   $('viewer').classList.add('single');
   busy('Reading the video…');
   try {
@@ -286,16 +327,20 @@ function videoFacts(j) {
   facts(rows);
 }
 function playPair([a, b]) {
-  const [hazy, clear] = [a, b].map(src => el('video', {src, muted: true, loop: true, playsInline: true}));
-  hazy.loop = false;
-  clear.loop = false;
+  const [hazy, clear] = [a, b].map(src => el('video', {src, muted: true, playsInline: true}));
   show(hazy, clear);
   const start = () => { hazy.currentTime = clear.currentTime = 0; hazy.play(); clear.play(); };
   clear.onended = start;
-  clear.ontimeupdate = () => { if (Math.abs(hazy.currentTime - clear.currentTime) > .06 && !hazy.ended) hazy.currentTime = clear.currentTime; };
+  const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  $('seek').oninput = () => { hazy.currentTime = clear.currentTime = $('seek').value * clear.duration; };
+  clear.ontimeupdate = () => {
+    $('seek').value = clear.currentTime / clear.duration || 0;
+    $('clock').textContent = `${time(clear.currentTime)} / ${time(clear.duration || 0)}`;
+    if (Math.abs(hazy.currentTime - clear.currentTime) > .06 && !hazy.ended) hazy.currentTime = clear.currentTime;
+  };
   let ready = 0;
   hazy.oncanplaythrough = clear.oncanplaythrough = e => { e.target.oncanplaythrough = null; if (++ready === 2) start(); };
-  $('playpause').hidden = false;
+  $('timeline').hidden = false;
   $('playpause').textContent = 'Pause';
   $('playpause').onclick = () => {
     const paused = clear.paused;

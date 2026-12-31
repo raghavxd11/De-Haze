@@ -19,12 +19,24 @@
   <div class="work">
     <div class="stage">
       <div class="viewer" id="viewer">
-        <div class="layer" id="after"></div>
-        <div class="layer" id="before"></div>
+        <div class="layer" id="after"><div class="pan"></div></div>
+        <div class="layer" id="before"><div class="pan"></div></div>
         <span class="tag left">Hazy</span><span class="tag right" id="afterTag">Dehazed</span>
         <div class="divider" id="divider" role="slider" tabindex="0" aria-label="Compare hazy and dehazed"
              aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i></div>
         <div class="busy" id="busy" role="status" hidden></div>
+      </div>
+      <div class="tools">
+        <span id="fileName"></span>
+        <div class="timeline" id="timeline" hidden>
+          <button class="tool" id="playpause" type="button">Pause</button>
+          <input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Video position">
+          <output id="clock"></output>
+        </div>
+        <button class="tool" id="zoomOut" type="button" aria-label="Zoom out">−</button>
+        <output id="zoom">100%</output>
+        <button class="tool" id="zoomIn" type="button" aria-label="Zoom in">+</button>
+        <button class="tool" id="full" type="button">Full screen</button>
       </div>
       <p class="error" id="error" role="alert" hidden></p>
     </div>
@@ -41,7 +53,6 @@
       <dl id="facts"></dl>
       <div class="actions">
         <a class="button" id="download" download hidden>Download result</a>
-        <button class="button" id="playpause" type="button" hidden>Pause</button>
         <button class="button" id="stop" type="button" hidden>Stop here</button>
       </div>
     </aside>
